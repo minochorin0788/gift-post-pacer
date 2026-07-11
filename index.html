@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0b0f14">
+<title>Gift Post Pacer</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #151b23;
+    --panel-2: #1d2530;
+    --text: #e8eef5;
+    --muted: #93a1b3;
+    --accent: #1d9bf0;
+    --accent-2: #0d7dd4;
+    --warn: #ffb020;
+    --danger: #f4573b;
+    --ok: #2fbf71;
+    --gold: #ffcf4d;
+    --border: #26303c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+    -webkit-text-size-adjust: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .app {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px 0;
+    /* leave space for fixed bottom bar */
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  header.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 0 10px;
+  }
+  .brand {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: .2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .brand .dot { color: var(--gold); }
+  .icon-btn {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    height: 40px;
+    min-width: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .icon-btn:active { background: var(--panel-2); }
+
+  /* Timer */
+  .timer-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 16px 20px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .timer-label {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: .5px;
+    margin-bottom: 2px;
+  }
+  .timer-display {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+    font-size: 82px;
+    line-height: 1.02;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin: 2px 0 6px;
+    color: var(--text);
+  }
+  .timer-display.running { color: var(--gold); }
+  .progress {
+    height: 8px;
+    background: var(--panel-2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 8px 4px 16px;
+  }
+  .progress > i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    transform-origin: left center;
+    transition: transform .25s linear;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 8px;
+  }
+  .ctrl {
+    height: 52px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ctrl:active { filter: brightness(1.15); }
+  .ctrl.primary {
+    background: var(--ok);
+    border-color: transparent;
+    color: #052015;
+  }
+  .ctrl.primary.paused { background: var(--warn); color: #2a1c00; }
+
+  /* Stats */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 14px;
+  }
+  .stat .k { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  .stat .v { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat .v small { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+  .pace-warn {
+    display: none;
+    background: rgba(244,87,59,.14);
+    border: 1px solid rgba(244,87,59,.5);
+    color: #ffb3a6;
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+  .pace-warn.show { display: block; }
+
+  /* Notices */
+  .notice {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .notice h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--warn);
+    letter-spacing: .3px;
+  }
+  .notice ul {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .wake-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin: -4px 0 12px;
+    padding: 0 4px;
+  }
+  .wake-note.err { color: var(--warn); }
+
+  /* Settings panel */
+  .settings {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .settings.open { display: block; }
+  .settings .row { margin-bottom: 14px; }
+  .settings label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .settings input[type="number"],
+  .settings input[type="text"] {
+    width: 100%;
+    height: 48px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 16px;
+    padding: 0 12px;
+    outline: none;
+  }
+  .settings input:focus { border-color: var(--accent); }
+  .settings .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+  .bookmark-tip {
+    background: rgba(29,155,240,.12);
+    border: 1px solid rgba(29,155,240,.45);
+    color: #bfe3ff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    margin-top: 6px;
+  }
+
+  /* Bottomfixed open button */
+  .bottom-bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 20;
+    background: linear-gradient(180deg, rgba(11,15,20,0) 0%, rgba(11,15,20,.92) 24%, var(--bg) 60%);
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: center;
+  }
+  .open-btn {
+    width: 100%;
+    max-width: 452px;
+    min-height: 60px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #ffcf4d, #ff9f1c);
+    color: #241700;
+    border: none;
+    font-size: 20px;
+    font-weight: 800;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 24px rgba(255,159,28,.28);
+    cursor: pointer;
+  }
+  .open-btn:active { filter: brightness(1.06); transform: translateY(1px); }
+
+  .footer-space { height: 4px; }
+
+  /* Flash overlay */
+  #flash {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    pointer-events: none;
+    opacity: 0;
+    background: var(--gold);
+  }
+  #flash.flashing {
+    animation: flashAnim 1.6s ease-out 1;
+  }
+  @keyframes flashAnim {
+    0%   { opacity: 0; background: #ffcf4d; }
+    8%   { opacity: .92; background: #ffe38a; }
+    20%  { opacity: .35; background: #1d9bf0; }
+    35%  { opacity: .9;  background: #ffcf4d; }
+    55%  { opacity: .25; background: #1d9bf0; }
+    75%  { opacity: .7;  background: #ffcf4d; }
+    100% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #flash.flashing { animation-duration: .6s; }
+  }
+</style>
+</head>
+<body>
+  <div id="flash" aria-hidden="true"></div>
+
+  <div class="app">
+    <header class="top">
+      <div class="brand"><span class="dot">🎁</span> Gift Post Pacer</div>
+      <button class="icon-btn" id="settingsToggle" aria-expanded="false">⚙️ 設定</button>
+    </header>
+
+    <section class="timer-card">
+      <div class="timer-label" id="timerState">停止中</div>
+      <div class="timer-display" id="display">01:15</div>
+      <div class="progress"><i id="progressBar"></i></div>
+      <div class="controls">
+        <button class="ctrl primary" id="startBtn">開始</button>
+        <button class="ctrl" id="resetBtn">リセット</button>
+        <button class="ctrl" id="skipBtn">合図</button>
+      </div>
+    </section>
+
+    <div class="pace-warn" id="paceWarn">
+      ⚠️ ペースが速すぎます。1時間あたり48件の目安を超えています。X側の制限を避けるため休憩を推奈します。
+    </div>
+
+    <section class="stats">
+      <div class="stat">
+        <div class="k">今日の実施件数</div>
+        <div class="v"><span id="countToday">0</span> <small>件</small></div>
+      </div>
+      <div class="stat">
+        <div class="k">直近1時間の件数</div>
+        <div class="v"><span id="countHour">0</span> <small>/ 48目安</small></div>
+      </div>
+    </section>
+
+    <section class="settings" id="settingsPanel">
+      <div class="row">
+        <label for="intervalInput">間隔(秒) ※最小30秒</label>
+        <input type="number" id="intervalInput" inputmode="numeric" min="30" step="1" value="75">
+      </div>
+      <div class="row">
+        <label for="keywordInput">追加キーワード(任意 例: プレゼント)</label>
+        <input type="text" id="keywordInput" placeholder="空欄でも可" autocomplete="off">
+        <div class="hint">検索は「🎁 filter:follows」に追加キーワードを足した最新順で開きます。</div>
+      </div>
+      <div class="bookmark-tip">
+        📌 設定は自動でURLに反映されます。<strong>このページをブックマークすれば設定が保存されます</strong>(この��末には何も保存しません)。
+      </div>
+    </section>
+
+    <div class="wake-note" id="wakeNote"></div>
+
+    <section class="notice">
+      <h3>安全のための注意</h3>
+      <ul>
+        <li>いいね・リポストは必ずご自身の指で。自動化はXルール違反です。</li>
+        <li>短時間の大量操作はX側の制限対象になります。長時間の連続使用は避けてください。</li>
+      </ul>
+    </section>
+
+    <div class="footer-space"></div>
+  </div>
+
+  <div class="bottom-bar">
+    <a class="open-btn" id="openBtn" href="#" target="_blank" rel="noopener noreferrer">🎁 ポストを開く</a>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- State (memory only; NO web storage of any kind) ----
+  var DEFAULT_INTERVAL = 75;
+  var MIN_INTERVAL = 30;
+  var HOURLY_LIMIT = 48;
+
+  var state = {
+    intervalSec: DEFAULT_INTERVAL,
+    keyword: "",
+    running: false,        // whether a pacing cycle is active
+    endsAt: 0,             // Date.now() timestamp when current countdown ends
+    remainingMs: DEFAULT_INTERVAL * 1000, // used when paused
+    paused: false,
+    openTimes: [],         // list of Date.now() timestamps of "open" taps
+    dayStart: startOfToday()
+  };
+
+  var audioCtx = null;
+  var wakeLock = null;
+  var rafId = null;
+
+  // ---- Elements ----
+  var el = {
+    display: document.getElementById("display"),
+    timerState: document.getElementById("timerState"),
+    progressBar: document.getElementById("progressBar"),
+    startBtn: document.getElementById("startBtn"),
+    resetBtn: document.getElementById("resetBtn"),
+    skipBtn: document.getElementById("skipBtn"),
+    openBtn: document.getElementById("openBtn"),
+    flash: document.getElementById("flash"),
+    settingsToggle: document.getElementById("settingsToggle"),
+    settingsPanel: document.getElementById("settingsPanel"),
+    intervalInput: document.getElementById("intervalInput"),
+    keywordInput: document.getElementById("keywordInput"),
+    countToday: document.getElementById("countToday"),
+    countHour: document.getElementById("countHour"),
+    paceWarn: document.getElementById("paceWarn"),
+    wakeNote: document.getElementById("wakeNote")
+  };
+
+  // ---- Helpers ----
+  function startOfToday() {
+    var d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+
+  function clampInterval(n) {
+    n = Math.floor(Number(n));
+    if (!isFinite(n) || isNaN(n)) n = DEFAULT_INTERVAL;
+    if (n < MIN_INTERVAL) n = MIN_INTERVAL;
+    return n;
+  }
+
+  function fmt(ms) {
+    var total = Math.max(0, Math.ceil(ms / 1000));
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function buildSearchUrl() {
+    var base = "🎁 filter:follows";
+    var kw = (state.keyword || "").trim();
+    var q = kw ? base + " " + kw : base;
+    return "https://x.com/search?q=" + encodeURIComponent(q) + "&f=live";
+  }
+
+  function updateOpenHref() {
+    el.openBtn.setAttribute("href", buildSearchUrl());
+  }
+
+  // ---- URL param sync (replaceState, no reload) ----
+  function syncUrl() {
+    var params = new URLSearchParams();
+    params.set("interval", String(state.intervalSec));
+    if (state.keyword && state.keyword.trim()) {
+      params.set("q", state.keyword.trim());
+    }
+    var newUrl = window.location.pathname + "?" + params.toString() + window.location.hash;
+    try {
+      history.replaceState(null, "", newUrl);
+    } catch (e) {
+      /* file:// may restrict replaceState with query; ignore silently */
+    }
+  }
+
+  function restoreFromUrl() {
+    var params = new URLSearchParams(window.location.search);
+    if (params.has("interval")) {
+      state.intervalSec = clampInterval(params.get("interval"));
+    }
+    if (params.has("q")) {
+      state.keyword = params.get("q") || "";
+    }
+    el.intervalInput.value = String(state.intervalSec);
+    el.keywordInput.value = state.keyword;
+    state.remainingMs = state.intervalSec * 1000;
+  }
+
+  // ---- Audio (unlocked on first user gesture) ----
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        try { audioCtx = new AC(); } catch (e) { audioCtx = null; }
+      }
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(function () {});
+    }
+  }
+
+  function chime() {
+    if (!audioCtx) return;
+    try {
+      var now = audioCtx.currentTime;
+      var notes = [880, 1174.66, 1567.98]; // A5, D6, G6
+      notes.forEach(function (freq, i) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        var t0 = now + i * 0.14;
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.6);
+      });
+    } catch (e) { /* ignore */ }
+  }
+
+  // ---- Flash ----
+  function flash() {
+    el.flash.classList.remove("flashing");
+    // force reflow to restart animation
+    void el.flash.offsetWidth;
+    el.flash.classList.add("flashing");
+  }
+
+  function fireSignal() {
+    chime();
+    flash();
+  }
+
+  // ---- Wake Lock ----
+  function requestWakeLock() {
+    if (wakeLock) return; // already held; avoid duplicate locks
+    if (!("wakeLock" in navigator)) {
+      el.wakeNote.textContent = "※ この��末/ブラウザは画面スリープ防止(Wake Lock)に対応していません。画面が消える場合は自動ロック時間を延ばしてください。";
+      el.wakeNote.classList.add("err");
+      return;
+    }
+    navigator.wakeLock.request("screen").then(function (lock) {
+      wakeLock = lock;
+      el.wakeNote.textContent = "";
+      el.wakeNote.classList.remove("err");
+      lock.addEventListener("release", function () { wakeLock = null; });
+    }).catch(function () {
+      el.wakeNote.textContent = "※ 画面スリープ防止を有効にできませんでした。自動ロック時間を延ばすことを推奨します。";
+      el.wakeNote.classList.add("err");
+    });
+  }
+
+  function releaseWakeLock() {
+    if (wakeLock) {
+      try { wakeLock.release(); } catch (e) {}
+      wakeLock = null;
+    }
+  }
+
+  // ---- Timer core (Date.now() based, no accumulated drift) ----
+  var lastRenderedSecond = null;
+
+  function tick() {
+    if (!state.running || state.paused) return;
+    var remain = state.endsAt - Date.now();
+    if (remain <= 0) {
+      // reached zero
+      state.remainingMs = 0;
+      renderTimer(0);
+      fireSignal();
+      // start next cycle immediately
+      startCycle(false);
+      return;
+    }
+    renderTimer(remain);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function renderTimer(remainMs) {
+    var sec = Math.ceil(remainMs / 1000);
+    if (sec !== lastRenderedSecond) {
+      el.display.textContent = fmt(remainMs);
+      lastRenderedSecond = sec;
+    }
+    var frac = remainMs / (state.intervalSec * 1000);
+    if (frac < 0) frac = 0;
+    if (frac > 1) frac = 1;
+    el.progressBar.style.transform = "scaleX(" + frac + ")";
+  }
+
+  function startCycle(fromUserStart) {
+    state.running = true;
+    state.paused = false;
+    state.endsAt = Date.now() + state.intervalSec * 1000;
+    state.remainingMs = state.intervalSec * 1000;
+    lastRenderedSecond = null;
+    el.timerState.textContent = "カウント中";
+    el.display.classList.add("running");
+    el.startBtn.textContent = "一時停止";
+    el.startBtn.classList.add("paused");
+    requestWakeLock();
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function pauseCycle() {
+    state.paused = true;
+    state.remainingMs = Math.max(0, state.endsAt - Date.now());
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    el.timerState.textContent = "一時停止中";
+    el.display.classList.remove("running");
+    el.startBtn.textContent = "再開";
+    el.startBtn.classList.remove("paused");
+    releaseWakeLock();
+  }
+
+  function resumeCycle() {
+    state.paused = false;
+    state.endsAt = Date.now() + state.remainingMs;
+    lastRenderedSecond = null;
+    el.timerState.textContent = "カウント中";
+    el.display.classList.add("running");
+    el.startBtn.textContent = "一時停止";
+    el.startBtn.classList.add("paused");
+    requestWakeLock();
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function resetCycle() {
+    state.running = false;
+    state.paused = false;
+    state.remainingMs = state.intervalSec * 1000;
+    state.endsAt = 0;
+    lastRenderedSecond = null;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    el.timerState.textContent = "停止中";
+    el.display.classList.remove("running");
+    el.startBtn.textContent = "開始";
+    el.startBtn.classList.remove("paused");
+    renderTimer(state.remainingMs);
+    releaseWakeLock();
+  }
+
+  // ---- Counters ----
+  function recordOpen() {
+    var now = Date.now();
+    // reset day if crossed midnight
+    if (now >= state.dayStart + 24 * 3600 * 1000 || now < state.dayStart) {
+      state.dayStart = startOfToday();
+      state.openTimes = state.openTimes.filter(function (t) { return t >= state.dayStart; });
+    }
+    state.openTimes.push(now);
+    updateCounters();
+  }
+
+  function updateCounters() {
+    var now = Date.now();
+    var todayCount = state.openTimes.filter(function (t) { return t >= state.dayStart; }).length;
+    var hourCount = state.openTimes.filter(function (t) { return t >= now - 3600 * 1000; }).length;
+    el.countToday.textContent = String(todayCount);
+    el.countHour.textContent = String(hourCount);
+    if (hourCount > HOURLY_LIMIT) {
+      el.paceWarn.classList.add("show");
+    } else {
+      el.paceWarn.classList.remove("show");
+    }
+  }
+
+  // ---- Events ----
+  el.startBtn.addEventListener("click", function () {
+    ensureAudio();
+    if (!state.running) {
+      startCycle(true);
+    } else if (state.paused) {
+      resumeCycle();
+    } else {
+      pauseCycle();
+    }
+  });
+
+  el.resetBtn.addEventListener("click", function () {
+    ensureAudio();
+    resetCycle();
+  });
+
+  el.skipBtn.addEventListener("click", function () {
+    // manual signal test / immediate signal + restart if running
+    ensureAudio();
+    fireSignal();
+    if (state.running) startCycle(false);
+  });
+
+  el.openBtn.addEventListener("click", function () {
+    ensureAudio();
+    recordOpen();
+    updateOpenHref();
+    // auto-restart next cycle when a cycle is active
+    if (state.running) startCycle(false);
+    // link itself opens in new tab via href/target
+  });
+
+  el.settingsToggle.addEventListener("click", function () {
+    var open = el.settingsPanel.classList.toggle("open");
+    el.settingsToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  el.intervalInput.addEventListener("change", function () {
+    var v = clampInterval(el.intervalInput.value);
+    state.intervalSec = v;
+    el.intervalInput.value = String(v);
+    if (!state.running || state.paused) {
+      state.remainingMs = v * 1000;
+      renderTimer(state.remainingMs);
+    }
+    syncUrl();
+  });
+
+  el.keywordInput.addEventListener("input", function () {
+    state.keyword = el.keywordInput.value || "";
+    updateOpenHref();
+    syncUrl();
+  });
+
+  // Auto-restart on returning to page (only if a cycle is active)
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") {
+      // re-acquire wake lock if running (browsers auto-release on hide)
+      if (state.running && !state.paused) {
+        requestWakeLock();
+        startCycle(false);
+      }
+      updateCounters();
+    }
+  });
+
+  // Update hour-window counter periodically so warning clears over time
+  setInterval(updateCounters, 15000);
+
+  // ---- Test hook (used by verification; not for production UI) ----
+  window.__pacer = {
+    setInterval: function (sec) {
+      state.intervalSec = clampInterval(sec);
+      // allow sub-minimum for tests explicitly
+      state.intervalSec = Math.max(1, Math.floor(Number(sec)) || state.intervalSec);
+      state.remainingMs = state.intervalSec * 1000;
+      el.intervalInput.value = String(state.intervalSec);
+      if (!state.running) renderTimer(state.remainingMs);
+    },
+    start: function () { ensureAudio(); if (!state.running) startCycle(true); else if (state.paused) resumeCycle(); },
+    pause: pauseCycle,
+    reset: resetCycle,
+    getState: function () { return JSON.parse(JSON.stringify({
+      intervalSec: state.intervalSec, running: state.running, paused: state.paused,
+      remainingMs: state.remainingMs, openCount: state.openTimes.length
+    })); },
+    isFlashing: function () { return el.flash.classList.contains("flashing"); },
+    href: function () { return el.openBtn.getAttribute("href"); }
+  };
+
+  // ---- Init ----
+  restoreFromUrl();
+  updateOpenHref();
+  renderTimer(state.remainingMs);
+  updateCounters();
+  // reflect initial params back to URL (normalized)
+  syncUrl();
+})();
+</script>
+</body>
+</html>
