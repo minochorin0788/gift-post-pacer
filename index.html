@@ -2,22 +2,28 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f14">
-<title>Gift Post Pacer</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="懸賞ペーサー">
+<title>懸賞ペーサー | 応募管理ダッシュボード</title>
 <style>
   :root {
     --bg: #0b0f14;
     --panel: #151b23;
     --panel-2: #1d2530;
+    --panel-3: #232d3a;
     --text: #e8eef5;
     --muted: #93a1b3;
+    --faint: #5c6b7d;
     --accent: #1d9bf0;
     --accent-2: #0d7dd4;
     --warn: #ffb020;
     --danger: #f4573b;
     --ok: #2fbf71;
     --gold: #ffcf4d;
+    --purple: #9b7bff;
     --border: #26303c;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -29,740 +35,821 @@
     -webkit-text-size-adjust: 100%;
     overflow-x: hidden;
   }
-  body {
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-  }
+  body { min-height: 100vh; min-height: 100dvh; }
   .app {
-    width: 100%;
-    max-width: 480px;
-    margin: 0 auto;
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    padding: 12px 14px 0;
-    /* leave space for fixed bottom bar */
-    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    width: 100%; max-width: 520px; margin: 0 auto;
+    padding: 10px 14px calc(80px + env(safe-area-inset-bottom));
   }
   header.top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 6px 0 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 8px 2px 12px;
   }
-  .brand {
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: .2px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+  .brand { font-size: 18px; font-weight: 800; letter-spacing: .2px; display: flex; align-items: center; gap: 7px; }
   .brand .dot { color: var(--gold); }
-  .icon-btn {
-    background: var(--panel);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    height: 40px;
-    min-width: 44px;
-    padding: 0 12px;
-    font-size: 14px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    cursor: pointer;
-  }
-  .icon-btn:active { background: var(--panel-2); }
-
-  /* Timer */
-  .timer-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 18px 16px 20px;
-    text-align: center;
-    margin-bottom: 12px;
-  }
-  .timer-label {
-    color: var(--muted);
-    font-size: 13px;
-    letter-spacing: .5px;
-    margin-bottom: 2px;
-  }
-  .timer-display {
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum";
-    font-size: 82px;
-    line-height: 1.02;
-    font-weight: 800;
-    letter-spacing: 1px;
-    margin: 2px 0 6px;
-    color: var(--text);
-  }
-  .timer-display.running { color: var(--gold); }
-  .progress {
-    height: 8px;
-    background: var(--panel-2);
-    border-radius: 999px;
-    overflow: hidden;
-    margin: 8px 4px 16px;
-  }
-  .progress > i {
-    display: block;
-    height: 100%;
-    width: 100%;
-    background: linear-gradient(90deg, var(--accent), var(--gold));
-    transform-origin: left center;
-    transition: transform .25s linear;
-  }
-  .controls {
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
-    gap: 8px;
-  }
-  .ctrl {
-    height: 52px;
-    border-radius: 14px;
-    border: 1px solid var(--border);
-    background: var(--panel-2);
-    color: var(--text);
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .ctrl:active { filter: brightness(1.15); }
-  .ctrl.primary {
-    background: var(--ok);
-    border-color: transparent;
-    color: #052015;
-  }
-  .ctrl.primary.paused { background: var(--warn); color: #2a1c00; }
-
-  /* Stats */
-  .stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-  .stat {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 12px 14px;
-  }
-  .stat .k { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
-  .stat .v { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .stat .v small { font-size: 13px; color: var(--muted); font-weight: 600; }
-
-  .pace-warn {
-    display: none;
-    background: rgba(244,87,59,.14);
-    border: 1px solid rgba(244,87,59,.5);
-    color: #ffb3a6;
-    border-radius: 14px;
-    padding: 12px 14px;
-    font-size: 14px;
-    font-weight: 600;
-    margin-bottom: 12px;
-    line-height: 1.5;
-  }
-  .pace-warn.show { display: block; }
-
-  /* Notices */
-  .notice {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 12px 14px;
-    margin-bottom: 12px;
-  }
-  .notice h3 {
-    margin: 0 0 6px;
-    font-size: 13px;
-    color: var(--warn);
-    letter-spacing: .3px;
-  }
-  .notice ul {
-    margin: 0;
-    padding-left: 18px;
-    color: var(--muted);
-    font-size: 12.5px;
-    line-height: 1.6;
-  }
-  .wake-note {
-    font-size: 12px;
-    color: var(--muted);
-    margin: -4px 0 12px;
-    padding: 0 4px;
-  }
-  .wake-note.err { color: var(--warn); }
-
-  /* Settings panel */
-  .settings {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 14px;
-    margin-bottom: 12px;
-    display: none;
-  }
-  .settings.open { display: block; }
-  .settings .row { margin-bottom: 14px; }
-  .settings label {
-    display: block;
-    font-size: 13px;
-    color: var(--muted);
-    margin-bottom: 6px;
-    font-weight: 600;
-  }
-  .settings input[type="number"],
-  .settings input[type="text"] {
-    width: 100%;
-    height: 48px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--panel-2);
-    color: var(--text);
-    font-size: 16px;
-    padding: 0 12px;
-    outline: none;
-  }
-  .settings input:focus { border-color: var(--accent); }
-  .settings .hint {
-    font-size: 12px;
-    color: var(--muted);
-    margin-top: 6px;
-    line-height: 1.5;
-  }
-  .bookmark-tip {
-    background: rgba(29,155,240,.12);
-    border: 1px solid rgba(29,155,240,.45);
-    color: #bfe3ff;
-    border-radius: 12px;
-    padding: 10px 12px;
-    font-size: 12.5px;
-    line-height: 1.5;
-    margin-top: 6px;
+  .today-chip {
+    font-size: 12px; color: var(--muted); background: var(--panel);
+    border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px; font-weight: 600;
   }
 
-  /* Bottomfixed open button */
-  .bottom-bar {
-    position: fixed;
-    left: 0; right: 0; bottom: 0;
-    z-index: 20;
-    background: linear-gradient(180deg, rgba(11,15,20,0) 0%, rgba(11,15,20,.92) 24%, var(--bg) 60%);
-    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
-    display: flex;
-    justify-content: center;
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    border-radius: 12px; padding: 0 14px; height: 44px; font-size: 15px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
   }
-  .open-btn {
-    width: 100%;
-    max-width: 452px;
-    min-height: 60px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #ffcf4d, #ff9f1c);
-    color: #241700;
-    border: none;
-    font-size: 20px;
-    font-weight: 800;
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    box-shadow: 0 8px 24px rgba(255,159,28,.28);
-    cursor: pointer;
-  }
-  .open-btn:active { filter: brightness(1.06); transform: translateY(1px); }
+  .btn:active { filter: brightness(1.18); }
+  .btn.full { width: 100%; }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  .btn.gold { background: linear-gradient(135deg,#ffcf4d,#ff9f1c); border-color: transparent; color:#241700; }
+  .btn.ok { background: var(--ok); border-color: transparent; color:#052015; }
+  .btn.ghost { background: transparent; }
+  .btn.sm { height: 36px; font-size: 13.5px; padding: 0 11px; border-radius: 10px; }
+  .btn.danger { color: var(--danger); border-color: rgba(244,87,59,.4); background: rgba(244,87,59,.08); }
 
-  .footer-space { height: 4px; }
+  /* Panels */
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px; margin-bottom: 12px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 800; display:flex; align-items:center; gap:7px; }
+  .card h2 .sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-left: auto; }
+  .section-title { font-size: 13px; color: var(--muted); font-weight: 700; margin: 4px 2px 8px; letter-spacing:.3px; }
 
-  /* Flash overlay */
-  #flash {
-    position: fixed;
-    inset: 0;
-    z-index: 999;
-    pointer-events: none;
-    opacity: 0;
-    background: var(--gold);
+  /* Tabs (bottom nav) */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: rgba(15,20,27,.94); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(4,1fr); gap: 2px;
   }
-  #flash.flashing {
-    animation: flashAnim 1.6s ease-out 1;
+  .tabbtn {
+    background: none; border: none; color: var(--faint); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 2px; border-radius: 12px; font-size: 10.5px; font-weight: 700;
   }
-  @keyframes flashAnim {
-    0%   { opacity: 0; background: #ffcf4d; }
-    8%   { opacity: .92; background: #ffe38a; }
-    20%  { opacity: .35; background: #1d9bf0; }
-    35%  { opacity: .9;  background: #ffcf4d; }
-    55%  { opacity: .25; background: #1d9bf0; }
-    75%  { opacity: .7;  background: #ffcf4d; }
-    100% { opacity: 0; }
+  .tabbtn .ic { font-size: 21px; line-height: 1; }
+  .tabbtn.active { color: var(--gold); }
+  .tabbtn.active .ic { transform: translateY(-1px); }
+
+  .view { display: none; }
+  .view.active { display: block; animation: fade .18s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px);} to {opacity:1; transform:none;} }
+
+  /* Forms */
+  label.fld { display:block; font-size:12.5px; color:var(--muted); font-weight:700; margin:0 0 5px 2px; }
+  input[type=text], input[type=url], input[type=date], input[type=tel], input[type=email],
+  input[type=number], select, textarea {
+    width: 100%; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 11px;
+    font-size: 16px; padding: 11px 12px; outline: none; font-family: inherit;
   }
-  @media (prefers-reduced-motion: reduce) {
-    #flash.flashing { animation-duration: .6s; }
+  textarea { resize: vertical; min-height: 60px; }
+  input:focus, select, textarea:focus { border-color: var(--accent); }
+  .row { margin-bottom: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+    border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer; user-select:none;
   }
+  .chip.on { background: rgba(29,155,240,.16); border-color: var(--accent); color: #bfe3ff; }
+
+  /* Entry cards */
+  .entry {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 12px 10px; margin-bottom: 10px; position: relative;
+  }
+  .entry.due-today { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(255,207,77,.35) inset; }
+  .entry.overdue { opacity: .6; }
+  .entry .etitle { font-size: 15px; font-weight: 800; line-height: 1.35; margin-right: 66px; word-break: break-word; }
+  .entry .meta { font-size: 12px; color: var(--muted); margin-top: 4px; display:flex; flex-wrap:wrap; gap: 4px 10px; }
+  .entry .cond { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--panel-3); color: var(--muted); }
+  .tag.p { color:#bfe3ff; background: rgba(29,155,240,.14); }
+  .deadline-badge {
+    position: absolute; top: 10px; right: 10px; text-align: right;
+    font-size: 11px; font-weight: 800; line-height: 1.15;
+  }
+  .deadline-badge .n { font-size: 20px; }
+  .d-red { color: var(--danger); } .d-orange { color: var(--warn); } .d-green { color: var(--ok); } .d-gray{ color: var(--faint);}
+  .entry-actions { display: flex; gap: 7px; margin-top: 11px; flex-wrap: wrap; }
+  .entry-actions .btn { flex: 1 1 auto; }
+  .status-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align: middle; }
+  .st-todo{background:var(--faint)} .st-done{background:var(--accent)} .st-win{background:var(--gold)} .st-lose{background:var(--danger)}
+  .daily-flag { color: var(--purple); }
+
+  .empty { text-align:center; color: var(--faint); font-size: 13.5px; padding: 26px 10px; line-height:1.7; }
+
+  /* Copy field rows (profile) */
+  .copyrow { display:flex; align-items:center; gap:8px; background:var(--panel-2); border:1px solid var(--border); border-radius:11px; padding:9px 10px 9px 12px; margin-bottom:8px; }
+  .copyrow .lbl { font-size:11px; color:var(--muted); font-weight:700; }
+  .copyrow .val { font-size:15px; font-weight:600; word-break:break-all; }
+  .copyrow .txtwrap { flex:1 1 auto; min-width:0; }
+  .copyrow .copybtn { flex:0 0 auto; }
+
+  /* Discovery links */
+  .linkitem { display:flex; align-items:center; gap:11px; background:var(--panel-2); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:9px; text-decoration:none; color:var(--text); }
+  .linkitem:active { filter:brightness(1.15); }
+  .linkitem .emoji { font-size:22px; flex:0 0 auto; }
+  .linkitem .li-t { font-size:14.5px; font-weight:800; }
+  .linkitem .li-d { font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.4; }
+  .linkitem .arr { margin-left:auto; color:var(--faint); font-size:18px; }
+
+  .banner { border-radius:12px; padding:11px 13px; font-size:12.5px; line-height:1.6; margin-bottom:12px; }
+  .banner.info { background: rgba(29,155,240,.1); border:1px solid rgba(29,155,240,.4); color:#bfe3ff; }
+  .banner.warn { background: rgba(255,176,32,.1); border:1px solid rgba(255,176,32,.4); color:#ffd98a; }
+  .banner.ok { background: rgba(47,191,113,.1); border:1px solid rgba(47,191,113,.4); color:#a9ecc6; }
+
+  /* Modal */
+  .modal-back { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 60; display: none; align-items: flex-end; }
+  .modal-back.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 520px; margin: 0 auto; background: var(--panel);
+    border-radius: 20px 20px 0 0; border: 1px solid var(--border); border-bottom: none;
+    padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); max-height: 92vh; overflow-y: auto;
+    animation: slideup .22s ease;
+  }
+  @keyframes slideup { from { transform: translateY(30px); opacity:.5;} to {transform:none; opacity:1;} }
+  .modal .grab { width: 40px; height: 4px; background: var(--panel-3); border-radius:999px; margin: 8px auto 14px; }
+  .modal h3 { margin: 0 0 14px; font-size: 17px; font-weight: 800; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+    background: var(--panel-3); color: var(--text); border:1px solid var(--border);
+    padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: all .25s ease; z-index: 80; white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .fab {
+    position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 50;
+    width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
+    background: linear-gradient(135deg,#ffcf4d,#ff9f1c); color:#241700; font-size: 30px; font-weight: 800;
+    box-shadow: 0 8px 24px rgba(255,159,28,.4); display:flex; align-items:center; justify-content:center;
+  }
+  .fab:active { transform: translateY(1px); }
+
+  .filterbar { display:flex; gap:7px; overflow-x:auto; padding: 0 0 4px; margin-bottom: 10px; -webkit-overflow-scrolling: touch; }
+  .filterbar::-webkit-scrollbar { display:none; }
+  .fchip { flex:0 0 auto; }
+
+  .mini-note { font-size: 11.5px; color: var(--faint); line-height: 1.6; margin-top: 6px; }
+  .kbd { background: var(--panel-3); border-radius:5px; padding:1px 6px; font-size: 12px; }
+  hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+  a.inline { color: var(--accent); text-decoration: none; }
 </style>
 </head>
 <body>
-  <div id="flash" aria-hidden="true"></div>
-
   <div class="app">
     <header class="top">
-      <div class="brand"><span class="dot">🎁</span> Gift Post Pacer</div>
-      <button class="icon-btn" id="settingsToggle" aria-expanded="false">⚙️ 設定</button>
+      <div class="brand"><span class="dot">🎁</span> 懸賞ペーサー</div>
+      <div class="today-chip" id="todayChip">—</div>
     </header>
 
-    <section class="timer-card">
-      <div class="timer-label" id="timerState">停止中</div>
-      <div class="timer-display" id="display">01:15</div>
-      <div class="progress"><i id="progressBar"></i></div>
-      <div class="controls">
-        <button class="ctrl primary" id="startBtn">開始</button>
-        <button class="ctrl" id="resetBtn">リセット</button>
-        <button class="ctrl" id="skipBtn">合図</button>
+    <!-- ============ VIEW: HOME / TRACKER ============ -->
+    <section class="view active" id="view-home">
+      <div class="card" id="todoCard">
+        <h2>🔥 今日やること <span class="sub" id="todoCount"></span></h2>
+        <div id="todoList"></div>
+      </div>
+
+      <div class="section-title">📋 応募トラッカー</div>
+      <div class="filterbar" id="filterbar">
+        <button class="chip fchip on" data-filter="active">応募待ち</button>
+        <button class="chip fchip" data-filter="all">すべて</button>
+        <button class="chip fchip" data-filter="daily">毎日応募</button>
+        <button class="chip fchip" data-filter="done">応募済</button>
+        <button class="chip fchip" data-filter="win">当選</button>
+        <button class="chip fchip" data-filter="lose">落選</button>
+      </div>
+      <div id="entryList"></div>
+    </section>
+
+    <!-- ============ VIEW: PROFILE ============ -->
+    <section class="view" id="view-profile">
+      <div class="banner info">👤 ここに入れた情報は<strong>この端末の中だけ</strong>に保存されます(外部送信は一切なし)。各行の「コピー」を押して、応募フォームに貼り付けてください。</div>
+
+      <div class="card">
+        <h2>📇 コピー用プロフィール</h2>
+        <div id="copyList"></div>
+        <button class="btn full ok" id="copyAllBtn" style="margin-top:6px">📋 まとめて全部コピー</button>
+      </div>
+
+      <div class="card">
+        <h2>✏️ 情報を編集</h2>
+        <div class="row"><label class="fld">氏名</label><input type="text" id="p_name" autocomplete="name" placeholder="山田 太郎"></div>
+        <div class="row"><label class="fld">ふりがな</label><input type="text" id="p_kana" placeholder="やまだ たろう"></div>
+        <div class="grid2 row">
+          <div><label class="fld">郵便番号</label><input type="text" id="p_zip" inputmode="numeric" placeholder="100-0001"></div>
+          <div><label class="fld">電話番号</label><input type="tel" id="p_tel" autocomplete="tel" placeholder="090-0000-0000"></div>
+        </div>
+        <div class="row"><label class="fld">住所(都道府県〜番地)</label><input type="text" id="p_addr" autocomplete="street-address" placeholder="東京都千代田区..."></div>
+        <div class="row"><label class="fld">建物名・部屋番号</label><input type="text" id="p_bldg" placeholder="○○マンション 101"></div>
+        <div class="row"><label class="fld">メールアドレス</label><input type="email" id="p_email" autocomplete="email" placeholder="you@example.com"></div>
+        <div class="grid2 row">
+          <div><label class="fld">生年月日</label><input type="date" id="p_bday"></div>
+          <div><label class="fld">性別</label>
+            <select id="p_gender"><option value="">未設定</option><option>男性</option><option>女性</option><option>その他</option></select>
+          </div>
+        </div>
+        <div class="row"><label class="fld">メモ(自由記入・別の連絡先など)</label><textarea id="p_memo" placeholder="任意"></textarea></div>
+        <button class="btn full primary" id="saveProfileBtn">💾 保存する</button>
+        <div class="mini-note">保存先は端末のブラウザ(localStorage)です。ブラウザのデータを消去すると消えます。</div>
       </div>
     </section>
 
-    <div class="pace-warn" id="paceWarn">
-      ⚠️ ペースが速すぎます。1時間あたり48件の目安を超えています。X側の制限を避けるため休憩を推奈します。
+    <!-- ============ VIEW: DISCOVER ============ -->
+    <section class="view" id="view-discover">
+      <div class="banner warn">🔍 ここは<strong>手動で探すためのリンク集</strong>です。自動収集・自動応募はしません。各サイト/SNSの規約に従い、いいね・リポスト・応募は必ずご自身で操作してください。</div>
+
+      <div class="card">
+        <h2>🐦 SNSで探す(最新順)</h2>
+        <div class="row">
+          <label class="fld">検索キーワード(任意)</label>
+          <input type="text" id="snsKw" placeholder="例: プレゼント Amazonギフト">
+        </div>
+        <div id="snsLinks"></div>
+        <div class="mini-note">開くのは検索結果ページだけです。応募操作はアプリ側で手動で行ってください。</div>
+      </div>
+
+      <div class="card">
+        <h2>🌐 懸賞まとめサイト</h2>
+        <div id="siteLinks"></div>
+        <div class="mini-note">各サイトの利用規約・robots に従ってご利用ください。当ツールはリンクを開くだけで、スクレイピングはしません。</div>
+      </div>
+
+      <div class="card">
+        <h2>➕ 見つけたら登録</h2>
+        <p style="font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 10px">良さそうな懸賞を見つけたら、右下の <strong>＋</strong> ボタン、またはこのボタンでトラッカーに登録できます。</p>
+        <button class="btn full gold" onclick="openEntryModal()">＋ 懸賞を登録する</button>
+      </div>
+    </section>
+
+    <!-- ============ VIEW: SETTINGS ============ -->
+    <section class="view" id="view-settings">
+      <div class="card">
+        <h2>🔔 リマインド</h2>
+        <div class="row">
+          <label class="fld">締切の何日前から「今日やること」に出すか</label>
+          <input type="number" id="reminderDays" inputmode="numeric" min="0" max="30" value="3">
+        </div>
+        <button class="btn full" id="notifyBtn">📲 ブラウザ通知を許可する</button>
+        <div class="mini-note" id="notifyStatus"></div>
+        <hr class="sep">
+        <p style="font-size:13px;color:var(--muted);line-height:1.7;margin:0">
+          <strong>毎日欠かさず応募するコツ:</strong> 各懸賞の「📅 カレンダー」ボタンで締切を iPhone のカレンダーに登録すると、端末の標準通知で毎朝リマインドされます(アプリを開いていなくても届きます)。
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>📅 一括カレンダー出力</h2>
+        <p style="font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 10px">締切が登録された全ての懸賞を、まとめて iPhone カレンダーに追加します(.ics ファイル)。</p>
+        <button class="btn full primary" id="exportAllBtn">⬇️ 全締切を書き出す (.ics)</button>
+      </div>
+
+      <div class="card">
+        <h2>💾 データ管理</h2>
+        <button class="btn full" id="backupBtn" style="margin-bottom:8px">⬆️ バックアップを書き出す (JSON)</button>
+        <button class="btn full" id="restoreBtn" style="margin-bottom:8px">⬇️ バックアップを読み込む</button>
+        <input type="file" id="restoreFile" accept="application/json" hidden>
+        <button class="btn full danger" id="clearBtn">🗑 すべてのデータを削除</button>
+        <div class="mini-note">データは端末内のみ。機種変更の際はバックアップ書き出し→新端末で読み込みしてください。</div>
+      </div>
+
+      <div class="card">
+        <h2>ℹ️ このツールについて</h2>
+        <p style="font-size:12.5px;color:var(--muted);line-height:1.75;margin:0">
+          規約に触れないよう、<strong>応募の送信・いいね・リポストは自動化しません</strong>。本ツールは「管理・リマインド・情報のコピー・締切のカレンダー登録」で毎日の応募を<strong>楽にする</strong>ための半自動化ツールです。日本国内向け。<br>
+          データは全て端末内(localStorage)に保存され、外部サーバーには一切送信されません。
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <!-- FAB -->
+  <button class="fab" id="fab" aria-label="懸賞を登録">＋</button>
+
+  <!-- Bottom Tab Bar -->
+  <nav class="tabbar">
+    <button class="tabbtn active" data-view="home"><span class="ic">📋</span>トラッカー</button>
+    <button class="tabbtn" data-view="discover"><span class="ic">🔍</span>探す</button>
+    <button class="tabbtn" data-view="profile"><span class="ic">👤</span>応募情報</button>
+    <button class="tabbtn" data-view="settings"><span class="ic">⚙️</span>設定</button>
+  </nav>
+
+  <!-- Entry Modal -->
+  <div class="modal-back" id="entryModal">
+    <div class="modal">
+      <div class="grab"></div>
+      <h3 id="entryModalTitle">懸賞を登録</h3>
+      <input type="hidden" id="e_id">
+      <div class="row"><label class="fld">懸賞名 *</label><input type="text" id="e_title" placeholder="例: 毎日応募!Amazonギフト券"></div>
+      <div class="row"><label class="fld">応募URL</label><input type="url" id="e_url" inputmode="url" placeholder="https://..."></div>
+      <div class="grid2 row">
+        <div><label class="fld">締切</label><input type="date" id="e_deadline"></div>
+        <div><label class="fld">プラットフォーム</label>
+          <select id="e_platform">
+            <option value="">未設定</option>
+            <option>X (Twitter)</option><option>Instagram</option><option>LINE</option>
+            <option>Web懸賞サイト</option><option>メール</option><option>はがき</option><option>その他</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <label class="fld">応募条件(複数選択可)</label>
+        <div class="chip-row" id="e_conds">
+          <span class="chip" data-c="フォロー">フォロー</span>
+          <span class="chip" data-c="リポスト">リポスト</span>
+          <span class="chip" data-c="いいね">いいね</span>
+          <span class="chip" data-c="リプライ">リプライ</span>
+          <span class="chip" data-c="フォーム入力">フォーム入力</span>
+          <span class="chip" data-c="会員登録">会員登録</span>
+          <span class="chip" data-c="毎日応募">毎日応募</span>
+        </div>
+      </div>
+      <div class="row">
+        <label class="fld">状態</label>
+        <div class="chip-row" id="e_status">
+          <span class="chip on" data-s="todo">未応募</span>
+          <span class="chip" data-s="done">応募済</span>
+          <span class="chip" data-s="win">当選</span>
+          <span class="chip" data-s="lose">落選</span>
+        </div>
+      </div>
+      <div class="row"><label class="fld">メモ</label><textarea id="e_memo" placeholder="賞品・当選人数・応募番号など"></textarea></div>
+      <button class="btn full primary" id="saveEntryBtn" style="margin-bottom:8px">💾 保存</button>
+      <button class="btn full danger" id="deleteEntryBtn" style="display:none">🗑 この懸賞を削除</button>
+      <button class="btn full ghost" id="cancelEntryBtn" style="margin-top:4px">キャンセル</button>
     </div>
-
-    <section class="stats">
-      <div class="stat">
-        <div class="k">今日の実施件数</div>
-        <div class="v"><span id="countToday">0</span> <small>件</small></div>
-      </div>
-      <div class="stat">
-        <div class="k">直近1時間の件数</div>
-        <div class="v"><span id="countHour">0</span> <small>/ 48目安</small></div>
-      </div>
-    </section>
-
-    <section class="settings" id="settingsPanel">
-      <div class="row">
-        <label for="intervalInput">間隔(秒) ※最小30秒</label>
-        <input type="number" id="intervalInput" inputmode="numeric" min="30" step="1" value="75">
-      </div>
-      <div class="row">
-        <label for="keywordInput">追加キーワード(任意 例: プレゼント)</label>
-        <input type="text" id="keywordInput" placeholder="空欄でも可" autocomplete="off">
-        <div class="hint">検索は「🎁 filter:follows」に追加キーワードを足した最新順で開きます。</div>
-      </div>
-      <div class="bookmark-tip">
-        📌 設定は自動でURLに反映されます。<strong>このページをブックマークすれば設定が保存されます</strong>(この��末には何も保存しません)。
-      </div>
-    </section>
-
-    <div class="wake-note" id="wakeNote"></div>
-
-    <section class="notice">
-      <h3>安全のための注意</h3>
-      <ul>
-        <li>いいね・リポストは必ずご自身の指で。自動化はXルール違反です。</li>
-        <li>短時間の大量操作はX側の制限対象になります。長時間の連続使用は避けてください。</li>
-      </ul>
-    </section>
-
-    <div class="footer-space"></div>
   </div>
 
-  <div class="bottom-bar">
-    <a class="open-btn" id="openBtn" href="#" target="_blank" rel="noopener noreferrer">🎁 ポストを開く</a>
-  </div>
+  <div class="toast" id="toast"></div>
 
 <script>
-(function () {
+(function(){
   "use strict";
+  var LS_KEY = "kenshou_pacer_v1";
+  var $ = function(id){ return document.getElementById(id); };
 
-  // ---- State (memory only; NO web storage of any kind) ----
-  var DEFAULT_INTERVAL = 75;
-  var MIN_INTERVAL = 30;
-  var HOURLY_LIMIT = 48;
-
-  var state = {
-    intervalSec: DEFAULT_INTERVAL,
-    keyword: "",
-    running: false,        // whether a pacing cycle is active
-    endsAt: 0,             // Date.now() timestamp when current countdown ends
-    remainingMs: DEFAULT_INTERVAL * 1000, // used when paused
-    paused: false,
-    openTimes: [],         // list of Date.now() timestamps of "open" taps
-    dayStart: startOfToday()
-  };
-
-  var audioCtx = null;
-  var wakeLock = null;
-  var rafId = null;
-
-  // ---- Elements ----
-  var el = {
-    display: document.getElementById("display"),
-    timerState: document.getElementById("timerState"),
-    progressBar: document.getElementById("progressBar"),
-    startBtn: document.getElementById("startBtn"),
-    resetBtn: document.getElementById("resetBtn"),
-    skipBtn: document.getElementById("skipBtn"),
-    openBtn: document.getElementById("openBtn"),
-    flash: document.getElementById("flash"),
-    settingsToggle: document.getElementById("settingsToggle"),
-    settingsPanel: document.getElementById("settingsPanel"),
-    intervalInput: document.getElementById("intervalInput"),
-    keywordInput: document.getElementById("keywordInput"),
-    countToday: document.getElementById("countToday"),
-    countHour: document.getElementById("countHour"),
-    paceWarn: document.getElementById("paceWarn"),
-    wakeNote: document.getElementById("wakeNote")
-  };
-
-  // ---- Helpers ----
-  function startOfToday() {
-    var d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d.getTime();
-  }
-
-  function clampInterval(n) {
-    n = Math.floor(Number(n));
-    if (!isFinite(n) || isNaN(n)) n = DEFAULT_INTERVAL;
-    if (n < MIN_INTERVAL) n = MIN_INTERVAL;
-    return n;
-  }
-
-  function fmt(ms) {
-    var total = Math.max(0, Math.ceil(ms / 1000));
-    var m = Math.floor(total / 60);
-    var s = total % 60;
-    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
-  }
-
-  function buildSearchUrl() {
-    var base = "🎁 filter:follows";
-    var kw = (state.keyword || "").trim();
-    var q = kw ? base + " " + kw : base;
-    return "https://x.com/search?q=" + encodeURIComponent(q) + "&f=live";
-  }
-
-  function updateOpenHref() {
-    el.openBtn.setAttribute("href", buildSearchUrl());
-  }
-
-  // ---- URL param sync (replaceState, no reload) ----
-  function syncUrl() {
-    var params = new URLSearchParams();
-    params.set("interval", String(state.intervalSec));
-    if (state.keyword && state.keyword.trim()) {
-      params.set("q", state.keyword.trim());
-    }
-    var newUrl = window.location.pathname + "?" + params.toString() + window.location.hash;
+  // ---------- Data ----------
+  var data = load();
+  function load(){
+    var d = { entries: [], profile: {}, settings: { reminderDays: 3 } };
     try {
-      history.replaceState(null, "", newUrl);
-    } catch (e) {
-      /* file:// may restrict replaceState with query; ignore silently */
-    }
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) { var p = JSON.parse(raw); d.entries = p.entries||[]; d.profile = p.profile||{}; d.settings = Object.assign(d.settings, p.settings||{}); }
+    } catch(e){}
+    return d;
+  }
+  function save(){ try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch(e){ toast("保存できませんでした"); } }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  // ---------- Date helpers ----------
+  function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function pad(n){ return (n<10?"0":"")+n; }
+  function daysUntil(dateStr){
+    if(!dateStr) return null;
+    var t = new Date(dateStr+"T00:00:00");
+    var now = new Date(); now.setHours(0,0,0,0);
+    return Math.round((t - now) / 86400000);
+  }
+  function fmtJP(dateStr){
+    if(!dateStr) return "締切なし";
+    var p = dateStr.split("-");
+    return (p[1]*1)+"/"+(p[2]*1);
   }
 
-  function restoreFromUrl() {
-    var params = new URLSearchParams(window.location.search);
-    if (params.has("interval")) {
-      state.intervalSec = clampInterval(params.get("interval"));
-    }
-    if (params.has("q")) {
-      state.keyword = params.get("q") || "";
-    }
-    el.intervalInput.value = String(state.intervalSec);
-    el.keywordInput.value = state.keyword;
-    state.remainingMs = state.intervalSec * 1000;
+  // ---------- Toast ----------
+  var toastTimer=null;
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove("show"); },1800);
   }
 
-  // ---- Audio (unlocked on first user gesture) ----
-  function ensureAudio() {
-    if (!audioCtx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) {
-        try { audioCtx = new AC(); } catch (e) { audioCtx = null; }
-      }
+  // ---------- Navigation ----------
+  document.querySelectorAll(".tabbtn").forEach(function(b){
+    b.addEventListener("click", function(){ switchView(b.dataset.view); });
+  });
+  function switchView(v){
+    document.querySelectorAll(".view").forEach(function(x){ x.classList.remove("active"); });
+    document.querySelectorAll(".tabbtn").forEach(function(x){ x.classList.remove("active"); });
+    $("view-"+v).classList.add("active");
+    document.querySelector('.tabbtn[data-view="'+v+'"]').classList.add("active");
+    $("fab").style.display = (v==="home"||v==="discover") ? "flex" : "none";
+    window.scrollTo(0,0);
+    if(v==="profile") renderCopyList();
+  }
+
+  // ---------- Entry Modal ----------
+  var modalConds = new Set();
+  var modalStatus = "todo";
+
+  window.openEntryModal = function(id){
+    var m=$("entryModal");
+    modalConds = new Set(); modalStatus = "todo";
+    if(id){
+      var e = data.entries.find(function(x){return x.id===id;});
+      if(!e) return;
+      $("entryModalTitle").textContent = "懸賞を編集";
+      $("e_id").value = e.id;
+      $("e_title").value = e.title||"";
+      $("e_url").value = e.url||"";
+      $("e_deadline").value = e.deadline||"";
+      $("e_platform").value = e.platform||"";
+      $("e_memo").value = e.memo||"";
+      (e.conditions||[]).forEach(function(c){ modalConds.add(c); });
+      modalStatus = e.status||"todo";
+      $("deleteEntryBtn").style.display = "block";
+    } else {
+      $("entryModalTitle").textContent = "懸賞を登録";
+      ["e_id","e_title","e_url","e_deadline","e_platform","e_memo"].forEach(function(f){ $(f).value=""; });
+      $("deleteEntryBtn").style.display = "none";
     }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume().catch(function () {});
-    }
-  }
+    // paint chips
+    document.querySelectorAll("#e_conds .chip").forEach(function(c){ c.classList.toggle("on", modalConds.has(c.dataset.c)); });
+    document.querySelectorAll("#e_status .chip").forEach(function(c){ c.classList.toggle("on", c.dataset.s===modalStatus); });
+    m.classList.add("open");
+  };
+  function closeModal(){ $("entryModal").classList.remove("open"); }
 
-  function chime() {
-    if (!audioCtx) return;
-    try {
-      var now = audioCtx.currentTime;
-      var notes = [880, 1174.66, 1567.98]; // A5, D6, G6
-      notes.forEach(function (freq, i) {
-        var osc = audioCtx.createOscillator();
-        var gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = freq;
-        var t0 = now + i * 0.14;
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(t0);
-        osc.stop(t0 + 0.6);
-      });
-    } catch (e) { /* ignore */ }
-  }
-
-  // ---- Flash ----
-  function flash() {
-    el.flash.classList.remove("flashing");
-    // force reflow to restart animation
-    void el.flash.offsetWidth;
-    el.flash.classList.add("flashing");
-  }
-
-  function fireSignal() {
-    chime();
-    flash();
-  }
-
-  // ---- Wake Lock ----
-  function requestWakeLock() {
-    if (wakeLock) return; // already held; avoid duplicate locks
-    if (!("wakeLock" in navigator)) {
-      el.wakeNote.textContent = "※ この��末/ブラウザは画面スリープ防止(Wake Lock)に対応していません。画面が消える場合は自動ロック時間を延ばしてください。";
-      el.wakeNote.classList.add("err");
-      return;
-    }
-    navigator.wakeLock.request("screen").then(function (lock) {
-      wakeLock = lock;
-      el.wakeNote.textContent = "";
-      el.wakeNote.classList.remove("err");
-      lock.addEventListener("release", function () { wakeLock = null; });
-    }).catch(function () {
-      el.wakeNote.textContent = "※ 画面スリープ防止を有効にできませんでした。自動ロック時間を延ばすことを推奨します。";
-      el.wakeNote.classList.add("err");
+  document.querySelectorAll("#e_conds .chip").forEach(function(c){
+    c.addEventListener("click", function(){
+      if(modalConds.has(c.dataset.c)) modalConds.delete(c.dataset.c); else modalConds.add(c.dataset.c);
+      c.classList.toggle("on");
     });
-  }
+  });
+  document.querySelectorAll("#e_status .chip").forEach(function(c){
+    c.addEventListener("click", function(){
+      modalStatus = c.dataset.s;
+      document.querySelectorAll("#e_status .chip").forEach(function(x){ x.classList.toggle("on", x===c); });
+    });
+  });
 
-  function releaseWakeLock() {
-    if (wakeLock) {
-      try { wakeLock.release(); } catch (e) {}
-      wakeLock = null;
-    }
-  }
-
-  // ---- Timer core (Date.now() based, no accumulated drift) ----
-  var lastRenderedSecond = null;
-
-  function tick() {
-    if (!state.running || state.paused) return;
-    var remain = state.endsAt - Date.now();
-    if (remain <= 0) {
-      // reached zero
-      state.remainingMs = 0;
-      renderTimer(0);
-      fireSignal();
-      // start next cycle immediately
-      startCycle(false);
-      return;
-    }
-    renderTimer(remain);
-    rafId = requestAnimationFrame(tick);
-  }
-
-  function renderTimer(remainMs) {
-    var sec = Math.ceil(remainMs / 1000);
-    if (sec !== lastRenderedSecond) {
-      el.display.textContent = fmt(remainMs);
-      lastRenderedSecond = sec;
-    }
-    var frac = remainMs / (state.intervalSec * 1000);
-    if (frac < 0) frac = 0;
-    if (frac > 1) frac = 1;
-    el.progressBar.style.transform = "scaleX(" + frac + ")";
-  }
-
-  function startCycle(fromUserStart) {
-    state.running = true;
-    state.paused = false;
-    state.endsAt = Date.now() + state.intervalSec * 1000;
-    state.remainingMs = state.intervalSec * 1000;
-    lastRenderedSecond = null;
-    el.timerState.textContent = "カウント中";
-    el.display.classList.add("running");
-    el.startBtn.textContent = "一時停止";
-    el.startBtn.classList.add("paused");
-    requestWakeLock();
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(tick);
-  }
-
-  function pauseCycle() {
-    state.paused = true;
-    state.remainingMs = Math.max(0, state.endsAt - Date.now());
-    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    el.timerState.textContent = "一時停止中";
-    el.display.classList.remove("running");
-    el.startBtn.textContent = "再開";
-    el.startBtn.classList.remove("paused");
-    releaseWakeLock();
-  }
-
-  function resumeCycle() {
-    state.paused = false;
-    state.endsAt = Date.now() + state.remainingMs;
-    lastRenderedSecond = null;
-    el.timerState.textContent = "カウント中";
-    el.display.classList.add("running");
-    el.startBtn.textContent = "一時停止";
-    el.startBtn.classList.add("paused");
-    requestWakeLock();
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(tick);
-  }
-
-  function resetCycle() {
-    state.running = false;
-    state.paused = false;
-    state.remainingMs = state.intervalSec * 1000;
-    state.endsAt = 0;
-    lastRenderedSecond = null;
-    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    el.timerState.textContent = "停止中";
-    el.display.classList.remove("running");
-    el.startBtn.textContent = "開始";
-    el.startBtn.classList.remove("paused");
-    renderTimer(state.remainingMs);
-    releaseWakeLock();
-  }
-
-  // ---- Counters ----
-  function recordOpen() {
-    var now = Date.now();
-    // reset day if crossed midnight
-    if (now >= state.dayStart + 24 * 3600 * 1000 || now < state.dayStart) {
-      state.dayStart = startOfToday();
-      state.openTimes = state.openTimes.filter(function (t) { return t >= state.dayStart; });
-    }
-    state.openTimes.push(now);
-    updateCounters();
-  }
-
-  function updateCounters() {
-    var now = Date.now();
-    var todayCount = state.openTimes.filter(function (t) { return t >= state.dayStart; }).length;
-    var hourCount = state.openTimes.filter(function (t) { return t >= now - 3600 * 1000; }).length;
-    el.countToday.textContent = String(todayCount);
-    el.countHour.textContent = String(hourCount);
-    if (hourCount > HOURLY_LIMIT) {
-      el.paceWarn.classList.add("show");
+  $("saveEntryBtn").addEventListener("click", function(){
+    var title = $("e_title").value.trim();
+    if(!title){ toast("懸賞名を入力してください"); return; }
+    var id = $("e_id").value;
+    var payload = {
+      title: title,
+      url: $("e_url").value.trim(),
+      deadline: $("e_deadline").value,
+      platform: $("e_platform").value,
+      conditions: Array.from(modalConds),
+      status: modalStatus,
+      memo: $("e_memo").value.trim(),
+      isDaily: modalConds.has("毎日応募")
+    };
+    if(id){
+      var e = data.entries.find(function(x){return x.id===id;});
+      Object.assign(e, payload);
     } else {
-      el.paceWarn.classList.remove("show");
+      payload.id = uid();
+      payload.createdAt = Date.now();
+      payload.lastEnteredDate = "";
+      data.entries.push(payload);
     }
+    save(); closeModal(); renderAll();
+    toast("保存しました");
+  });
+
+  $("deleteEntryBtn").addEventListener("click", function(){
+    var id = $("e_id").value;
+    if(!id) return;
+    if(!confirm("この懸賞を削除しますか?")) return;
+    data.entries = data.entries.filter(function(x){return x.id!==id;});
+    save(); closeModal(); renderAll(); toast("削除しました");
+  });
+  $("cancelEntryBtn").addEventListener("click", closeModal);
+  $("entryModal").addEventListener("click", function(e){ if(e.target===$("entryModal")) closeModal(); });
+  $("fab").addEventListener("click", function(){ openEntryModal(); });
+
+  // ---------- Render entries ----------
+  var currentFilter = "active";
+  document.querySelectorAll("#filterbar .fchip").forEach(function(c){
+    c.addEventListener("click", function(){
+      currentFilter = c.dataset.filter;
+      document.querySelectorAll("#filterbar .fchip").forEach(function(x){ x.classList.toggle("on", x===c); });
+      renderEntries();
+    });
+  });
+
+  function statusMeta(s){
+    return { todo:{d:"st-todo",t:"未応募"}, done:{d:"st-done",t:"応募済"}, win:{d:"st-win",t:"🎉当選"}, lose:{d:"st-lose",t:"落選"} }[s] || {d:"st-todo",t:"未応募"};
+  }
+  function enteredToday(e){ return e.isDaily && e.lastEnteredDate === todayStr(); }
+
+  function deadlineBadge(e){
+    var d = daysUntil(e.deadline);
+    if(d===null) return '<div class="deadline-badge d-gray">締切<br>なし</div>';
+    var cls = d<0 ? "d-gray" : d<=1 ? "d-red" : d<=3 ? "d-orange" : "d-green";
+    var label = d<0 ? "終了" : d===0 ? "今日" : "あと";
+    var num = d<0 ? "" : d===0 ? "" : '<span class="n">'+d+'</span>日';
+    return '<div class="deadline-badge '+cls+'">'+label+'<br>'+num+'</div>';
   }
 
-  // ---- Events ----
-  el.startBtn.addEventListener("click", function () {
-    ensureAudio();
-    if (!state.running) {
-      startCycle(true);
-    } else if (state.paused) {
-      resumeCycle();
-    } else {
-      pauseCycle();
+  function entryCard(e){
+    var sm = statusMeta(e.status);
+    var d = daysUntil(e.deadline);
+    var classes = "entry";
+    if(e.deadline){ if(d!==null && d<0) classes+=" overdue"; else if(d!==null && d<=1) classes+=" due-today"; }
+    var conds = (e.conditions||[]).map(function(c){ return '<span class="tag">'+esc(c)+'</span>'; }).join("");
+    var platform = e.platform ? '<span class="tag p">'+esc(e.platform)+'</span>' : "";
+    var dailyBadge = e.isDaily ? '<span class="daily-flag">🔁毎日</span>' : "";
+    var enteredMark = enteredToday(e) ? ' ✅今日済' : "";
+
+    var actions = "";
+    if(e.url){ actions += '<a class="btn sm gold" href="'+esc(e.url)+'" target="_blank" rel="noopener noreferrer" onclick="markVisited(\''+e.id+'\')">🔗 応募ページ</a>'; }
+    if(e.isDaily){
+      if(enteredToday(e)) actions += '<button class="btn sm" onclick="toggleDaily(\''+e.id+'\')">↩︎ 今日の記録を取消</button>';
+      else actions += '<button class="btn sm ok" onclick="toggleDaily(\''+e.id+'\')">✅ 今日応募した</button>';
+    } else if(e.status==="todo"){
+      actions += '<button class="btn sm ok" onclick="setStatus(\''+e.id+'\',\'done\')">✅ 応募済に</button>';
     }
-  });
+    if(e.deadline){ actions += '<button class="btn sm" onclick="addToCalendar(\''+e.id+'\')">📅</button>'; }
+    actions += '<button class="btn sm" onclick="openEntryModal(\''+e.id+'\')">✏️</button>';
 
-  el.resetBtn.addEventListener("click", function () {
-    ensureAudio();
-    resetCycle();
-  });
+    return '<div class="'+classes+'">'+
+      deadlineBadge(e)+
+      '<div class="etitle">'+esc(e.title)+'</div>'+
+      '<div class="meta"><span><span class="status-dot '+sm.d+'"></span>'+sm.t+enteredMark+'</span>'+
+        (e.deadline?'<span>締切 '+fmtJP(e.deadline)+'</span>':'')+
+        (dailyBadge?'<span>'+dailyBadge+'</span>':'')+'</div>'+
+      (conds||platform?'<div class="cond">'+platform+conds+'</div>':'')+
+      (e.memo?'<div class="meta" style="margin-top:6px;color:var(--faint)">'+esc(e.memo)+'</div>':'')+
+      '<div class="entry-actions">'+actions+'</div>'+
+    '</div>';
+  }
 
-  el.skipBtn.addEventListener("click", function () {
-    // manual signal test / immediate signal + restart if running
-    ensureAudio();
-    fireSignal();
-    if (state.running) startCycle(false);
-  });
-
-  el.openBtn.addEventListener("click", function () {
-    ensureAudio();
-    recordOpen();
-    updateOpenHref();
-    // auto-restart next cycle when a cycle is active
-    if (state.running) startCycle(false);
-    // link itself opens in new tab via href/target
-  });
-
-  el.settingsToggle.addEventListener("click", function () {
-    var open = el.settingsPanel.classList.toggle("open");
-    el.settingsToggle.setAttribute("aria-expanded", open ? "true" : "false");
-  });
-
-  el.intervalInput.addEventListener("change", function () {
-    var v = clampInterval(el.intervalInput.value);
-    state.intervalSec = v;
-    el.intervalInput.value = String(v);
-    if (!state.running || state.paused) {
-      state.remainingMs = v * 1000;
-      renderTimer(state.remainingMs);
-    }
-    syncUrl();
-  });
-
-  el.keywordInput.addEventListener("input", function () {
-    state.keyword = el.keywordInput.value || "";
-    updateOpenHref();
-    syncUrl();
-  });
-
-  // Auto-restart on returning to page (only if a cycle is active)
-  document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible") {
-      // re-acquire wake lock if running (browsers auto-release on hide)
-      if (state.running && !state.paused) {
-        requestWakeLock();
-        startCycle(false);
+  function renderEntries(){
+    var list = data.entries.slice();
+    // sort: daily-not-done & due soon first, then by deadline asc, no-deadline last
+    list.sort(function(a,b){
+      var da = daysUntil(a.deadline), db = daysUntil(b.deadline);
+      if(da===null && db===null) return (b.createdAt||0)-(a.createdAt||0);
+      if(da===null) return 1; if(db===null) return -1;
+      return da-db;
+    });
+    var f = currentFilter;
+    var filtered = list.filter(function(e){
+      var d = daysUntil(e.deadline);
+      var ended = d!==null && d<0;
+      switch(f){
+        case "all": return true;
+        case "daily": return e.isDaily;
+        case "done": return e.status==="done";
+        case "win": return e.status==="win";
+        case "lose": return e.status==="lose";
+        case "active": default:
+          return !ended && e.status!=="win" && e.status!=="lose" &&
+                 !(e.status==="done" && !e.isDaily);
       }
-      updateCounters();
-    }
-  });
+    });
+    var html = filtered.map(entryCard).join("");
+    $("entryList").innerHTML = html || '<div class="empty">この条件の懸賞はありません。<br>右下の ＋ から登録するか、<br>「探す」タブで懸賞を見つけましょう。</div>';
+  }
 
-  // Update hour-window counter periodically so warning clears over time
-  setInterval(updateCounters, 15000);
+  // ---------- Today's tasks ----------
+  function renderTodo(){
+    var rDays = data.settings.reminderDays;
+    var items = data.entries.filter(function(e){
+      var d = daysUntil(e.deadline);
+      var ended = d!==null && d<0;
+      if(ended || e.status==="win" || e.status==="lose") return false;
+      if(e.isDaily) return !enteredToday(e);               // daily not yet done today
+      if(e.status==="done") return false;
+      return d!==null && d<=rDays;                          // closing soon & not entered
+    });
+    items.sort(function(a,b){
+      var da=daysUntil(a.deadline), db=daysUntil(b.deadline);
+      if(a.isDaily&&!b.isDaily) return -1; if(b.isDaily&&!a.isDaily) return 1;
+      if(da===null) return 1; if(db===null) return -1; return da-db;
+    });
+    $("todoCount").textContent = items.length ? items.length+"件" : "";
+    if(!items.length){ $("todoList").innerHTML = '<div class="empty">今日やることはありません 🎉<br>お疲れさまです!</div>'; return; }
+    $("todoList").innerHTML = items.map(function(e){
+      var d = daysUntil(e.deadline);
+      var badge = e.isDaily ? '<span class="tag" style="color:var(--purple)">🔁毎日</span>' : (d===0?'<span class="tag" style="color:var(--danger)">今日締切</span>':'<span class="tag" style="color:var(--warn)">あと'+d+'日</span>');
+      var openBtn = e.url ? '<a class="btn sm gold" href="'+esc(e.url)+'" target="_blank" rel="noopener noreferrer" onclick="markVisited(\''+e.id+'\')">開く</a>' : '';
+      var doneBtn = e.isDaily ? '<button class="btn sm ok" onclick="toggleDaily(\''+e.id+'\')">✅済</button>'
+                              : '<button class="btn sm ok" onclick="setStatus(\''+e.id+'\',\'done\')">✅済</button>';
+      return '<div class="entry" style="margin-bottom:8px;padding:11px">'+
+        '<div class="etitle" style="margin-right:0;font-size:14px">'+esc(e.title)+' '+badge+'</div>'+
+        '<div class="entry-actions" style="margin-top:9px">'+openBtn+doneBtn+'</div>'+
+      '</div>';
+    }).join("");
+  }
 
-  // ---- Test hook (used by verification; not for production UI) ----
-  window.__pacer = {
-    setInterval: function (sec) {
-      state.intervalSec = clampInterval(sec);
-      // allow sub-minimum for tests explicitly
-      state.intervalSec = Math.max(1, Math.floor(Number(sec)) || state.intervalSec);
-      state.remainingMs = state.intervalSec * 1000;
-      el.intervalInput.value = String(state.intervalSec);
-      if (!state.running) renderTimer(state.remainingMs);
-    },
-    start: function () { ensureAudio(); if (!state.running) startCycle(true); else if (state.paused) resumeCycle(); },
-    pause: pauseCycle,
-    reset: resetCycle,
-    getState: function () { return JSON.parse(JSON.stringify({
-      intervalSec: state.intervalSec, running: state.running, paused: state.paused,
-      remainingMs: state.remainingMs, openCount: state.openTimes.length
-    })); },
-    isFlashing: function () { return el.flash.classList.contains("flashing"); },
-    href: function () { return el.openBtn.getAttribute("href"); }
+  // ---------- Entry actions (global) ----------
+  window.markVisited = function(id){ /* opening page counts as manual visit; no auto action */ };
+  window.setStatus = function(id, s){
+    var e = data.entries.find(function(x){return x.id===id;}); if(!e) return;
+    e.status = s; save(); renderAll(); toast(s==="done"?"応募済にしました":"更新しました");
+  };
+  window.toggleDaily = function(id){
+    var e = data.entries.find(function(x){return x.id===id;}); if(!e) return;
+    if(e.lastEnteredDate===todayStr()){ e.lastEnteredDate=""; toast("今日の記録を取消しました"); }
+    else { e.lastEnteredDate=todayStr(); e.status="done"; toast("✅ 今日の応募を記録!"); }
+    save(); renderAll();
   };
 
-  // ---- Init ----
-  restoreFromUrl();
-  updateOpenHref();
-  renderTimer(state.remainingMs);
-  updateCounters();
-  // reflect initial params back to URL (normalized)
-  syncUrl();
+  // ---------- Calendar (.ics) ----------
+  function icsDate(dateStr){ return dateStr.replace(/-/g,""); }
+  function makeICS(events){
+    var lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//kenshou-pacer//JP","CALSCALE:GREGORIAN"];
+    events.forEach(function(e){
+      if(!e.deadline) return;
+      var dt = icsDate(e.deadline);
+      var next = icsDate(nextDay(e.deadline));
+      lines.push("BEGIN:VEVENT");
+      lines.push("UID:"+(e.id||uid())+"@kenshou-pacer");
+      lines.push("DTSTART;VALUE=DATE:"+dt);
+      lines.push("DTEND;VALUE=DATE:"+next);
+      lines.push("SUMMARY:🎁 "+icsEsc(e.title)+" 締切");
+      var desc = [];
+      if(e.url) desc.push("応募: "+e.url);
+      if(e.conditions&&e.conditions.length) desc.push("条件: "+e.conditions.join("/"));
+      if(e.memo) desc.push(e.memo);
+      lines.push("DESCRIPTION:"+icsEsc(desc.join("\\n")));
+      lines.push("BEGIN:VALARM","TRIGGER:-PT9H","ACTION:DISPLAY","DESCRIPTION:懸賞締切リマインド","END:VALARM");
+      lines.push("END:VEVENT");
+    });
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n");
+  }
+  function nextDay(dateStr){ var d=new Date(dateStr+"T00:00:00"); d.setDate(d.getDate()+1); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function icsEsc(s){ return String(s).replace(/([,;\\])/g,"\\$1").replace(/\n/g,"\\n"); }
+  function downloadFile(filename, content, type){
+    var blob = new Blob([content], {type: type});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a"); a.href=url; a.download=filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 500);
+  }
+  window.addToCalendar = function(id){
+    var e = data.entries.find(function(x){return x.id===id;}); if(!e||!e.deadline){ toast("締切が未設定です"); return; }
+    downloadFile("kenshou_"+e.id+".ics", makeICS([e]), "text/calendar");
+    toast("カレンダーに追加(ファイルを開いてください)");
+  };
+  $("exportAllBtn").addEventListener("click", function(){
+    var withDl = data.entries.filter(function(e){ return e.deadline && (daysUntil(e.deadline)>=0); });
+    if(!withDl.length){ toast("締切付きの懸賞がありません"); return; }
+    downloadFile("kenshou_all.ics", makeICS(withDl), "text/calendar");
+    toast(withDl.length+"件をカレンダーに書き出しました");
+  });
+
+  // ---------- Profile ----------
+  var PFIELDS = [
+    ["p_name","name","氏名"],["p_kana","kana","ふりがな"],["p_zip","zip","郵便番号"],
+    ["p_tel","tel","電話番号"],["p_addr","addr","住所"],["p_bldg","bldg","建物・部屋"],
+    ["p_email","email","メール"],["p_bday","bday","生年月日"],["p_gender","gender","性別"],["p_memo","memo","メモ"]
+  ];
+  function loadProfileForm(){
+    PFIELDS.forEach(function(f){ if($(f[0])) $(f[0]).value = data.profile[f[1]] || ""; });
+  }
+  $("saveProfileBtn").addEventListener("click", function(){
+    PFIELDS.forEach(function(f){ data.profile[f[1]] = $(f[0]).value.trim(); });
+    save(); renderCopyList(); toast("プロフィールを保存しました");
+  });
+  function renderCopyList(){
+    var rows = PFIELDS.filter(function(f){ return data.profile[f[1]]; }).map(function(f){
+      var val = data.profile[f[1]];
+      return '<div class="copyrow"><div class="txtwrap"><div class="lbl">'+f[2]+'</div><div class="val">'+esc(val)+'</div></div>'+
+        '<button class="btn sm copybtn" onclick="copyText('+JSON.stringify(val).replace(/"/g,'&quot;')+',this)">コピー</button></div>';
+    }).join("");
+    $("copyList").innerHTML = rows || '<div class="empty">下の「情報を編集」から入力してください。</div>';
+  }
+  window.copyText = function(text, btn){
+    var done = function(){ if(btn){ var o=btn.textContent; btn.textContent="✓"; setTimeout(function(){btn.textContent=o;},1000);} toast("コピーしました"); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  };
+  function fallbackCopy(text){
+    var ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+  }
+  $("copyAllBtn").addEventListener("click", function(){
+    var lines = PFIELDS.filter(function(f){ return data.profile[f[1]]; }).map(function(f){ return f[2]+": "+data.profile[f[1]]; });
+    if(!lines.length){ toast("先に情報を入力してください"); return; }
+    copyText(lines.join("\n"));
+  });
+
+  // ---------- Discover links ----------
+  function buildSnsLinks(){
+    var kw = $("snsKw").value.trim();
+    var xq = kw ? "🎁 "+kw+" filter:follows" : "🎁 プレゼント filter:follows";
+    var links = [
+      ["🐦","X: フォロー中の懸賞(最新)","フォローしている人の懸賞ポストを最新順で","https://x.com/search?q="+encodeURIComponent(xq)+"&f=live"],
+      ["🐦","X: #懸賞 タグ(最新)","キーワード付きで最新の懸賞ポストを","https://x.com/search?q="+encodeURIComponent((kw?kw+" ":"")+"#懸賞 OR #プレゼント企画")+"&f=live"],
+      ["📸","Instagram: プレゼント企画","ハッシュタグ検索(アプリ/ブラウザ)","https://www.instagram.com/explore/tags/"+encodeURIComponent("プレゼント企画")+"/"]
+    ];
+    $("snsLinks").innerHTML = links.map(linkHTML).join("");
+  }
+  function buildSiteLinks(){
+    // Public aggregator/search entry points only — opens the site's own page; no scraping.
+    var sites = [
+      ["🎯","懸賞情報を検索(Google)","「懸賞 応募 今日締切」などで最新の募集を探す","https://www.google.com/search?q="+encodeURIComponent("懸賞 応募 プレゼント "+todayStr())],
+      ["🛒","キャンペーン一覧を検索","企業公式キャンペーンをまとめて検索","https://www.google.com/search?q="+encodeURIComponent("公式 プレゼントキャンペーン 応募")],
+      ["📮","はがき懸賞を検索","雑誌・商品の応募はがき懸賞","https://www.google.com/search?q="+encodeURIComponent("はがき懸賞 応募方法")]
+    ];
+    $("siteLinks").innerHTML = sites.map(linkHTML).join("");
+  }
+  function linkHTML(l){
+    return '<a class="linkitem" href="'+esc(l[3])+'" target="_blank" rel="noopener noreferrer">'+
+      '<span class="emoji">'+l[0]+'</span><div><div class="li-t">'+esc(l[1])+'</div><div class="li-d">'+esc(l[2])+'</div></div>'+
+      '<span class="arr">›</span></a>';
+  }
+  $("snsKw").addEventListener("input", buildSnsLinks);
+
+  // ---------- Settings ----------
+  $("reminderDays").value = data.settings.reminderDays;
+  $("reminderDays").addEventListener("change", function(){
+    var v = Math.max(0, Math.min(30, parseInt(this.value)||3));
+    this.value=v; data.settings.reminderDays=v; save(); renderTodo();
+  });
+  $("notifyBtn").addEventListener("click", function(){
+    if(!("Notification" in window)){ $("notifyStatus").textContent="この端末は通知に対応していません。締切のカレンダー登録をご利用ください。"; return; }
+    Notification.requestPermission().then(function(p){
+      updateNotifyStatus();
+      if(p==="granted"){ new Notification("懸賞ペーサー", {body:"通知を有効にしました 🎁 開いている間の締切をお知らせします"}); }
+    });
+  });
+  function updateNotifyStatus(){
+    if(!("Notification" in window)){ $("notifyStatus").textContent="※この端末は Web 通知に非対応。iPhone では締切のカレンダー登録が確実です。"; return; }
+    var p = Notification.permission;
+    $("notifyStatus").textContent = p==="granted" ? "✅ 通知は有効です(アプリを開いている間有効)。" :
+      p==="denied" ? "通知はブロックされています。設定から許可してください。" : "通知はまだ許可されていません。";
+  }
+
+  $("backupBtn").addEventListener("click", function(){
+    downloadFile("kenshou_backup_"+todayStr()+".json", JSON.stringify(data,null,2), "application/json");
+    toast("バックアップを書き出しました");
+  });
+  $("restoreBtn").addEventListener("click", function(){ $("restoreFile").click(); });
+  $("restoreFile").addEventListener("change", function(e){
+    var file = e.target.files[0]; if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      try {
+        var p = JSON.parse(ev.target.result);
+        if(!p.entries && !p.profile){ toast("形式が違うファイルです"); return; }
+        data.entries = p.entries||[]; data.profile = p.profile||{}; data.settings = Object.assign({reminderDays:3}, p.settings||{});
+        save(); loadProfileForm(); $("reminderDays").value=data.settings.reminderDays; renderAll();
+        toast("バックアップを読み込みました");
+      } catch(err){ toast("読み込みに失敗しました"); }
+    };
+    reader.readAsText(file);
+    this.value="";
+  });
+  $("clearBtn").addEventListener("click", function(){
+    if(!confirm("すべての懸賞・プロフィールを削除します。よろしいですか?")) return;
+    if(!confirm("本当に削除しますか?この操作は取り消せません。")) return;
+    data = { entries:[], profile:{}, settings:{reminderDays:3} };
+    save(); loadProfileForm(); renderAll(); toast("すべて削除しました");
+  });
+
+  // ---------- Notify on load (in-page reminder) ----------
+  function fireDueNotifications(){
+    if(!("Notification" in window) || Notification.permission!=="granted") return;
+    var rDays = data.settings.reminderDays;
+    var due = data.entries.filter(function(e){
+      var d=daysUntil(e.deadline);
+      if(e.status==="win"||e.status==="lose") return false;
+      if(e.isDaily) return !enteredToday(e);
+      return e.status!=="done" && d!==null && d>=0 && d<=rDays;
+    });
+    if(due.length){
+      try { new Notification("🎁 今日の懸賞 "+due.length+"件", {body: due.slice(0,3).map(function(e){return e.title;}).join(" / ")+(due.length>3?" ...":"")}); } catch(e){}
+    }
+  }
+
+  // ---------- Util ----------
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  function renderAll(){ renderTodo(); renderEntries(); }
+
+  // ---------- Init ----------
+  $("todayChip").textContent = (function(){ var d=new Date(); var w=["日","月","火","水","木","金","土"][d.getDay()]; return (d.getMonth()+1)+"月"+d.getDate()+"日("+w+")"; })();
+  loadProfileForm();
+  renderCopyList();
+  buildSnsLinks();
+  buildSiteLinks();
+  updateNotifyStatus();
+  renderAll();
+  fireDueNotifications();
+
+  // expose for verification
+  window.__kp = {
+    add: function(o){ o.id=uid(); o.createdAt=Date.now(); o.lastEnteredDate=o.lastEnteredDate||""; data.entries.push(o); save(); renderAll(); return o.id; },
+    data: function(){ return data; },
+    ics: function(){ return makeICS(data.entries.filter(function(e){return e.deadline;})); },
+    daysUntil: daysUntil,
+    reset: function(){ data={entries:[],profile:{},settings:{reminderDays:3}}; save(); renderAll(); }
+  };
 })();
 </script>
 </body>
