@@ -1,0 +1,13 @@
+Open URL $PACER_URL
+Verify the timer display shows "01:15"
+Tap the "⚙️ 設定" button
+Verify the "間隔(秒) ※最小30秒" field is visible
+Clear the interval field and type "45"
+Dismiss the keyboard
+Verify the timer display shows "00:45"
+Clear the interval field and type "10"
+Dismiss the keyboard
+Verify the interval field was corrected to "30" because the minimum is 30 seconds
+Verify the timer display shows "00:30"
+Type "プレゼント" into the "追加キーワード(任意 例: プレゼント)" field
+Verify the hint text about "🎁 filter:follows" is visible

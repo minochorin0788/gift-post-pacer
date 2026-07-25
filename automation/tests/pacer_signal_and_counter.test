@@ -1,0 +1,12 @@
+Open URL $PACER_URL?interval=30
+Verify "今日の実施件数" shows "0"
+Verify "直近1時間の件数" shows "0"
+Tap the "合図" button
+Verify a gold and blue flash briefly covers the screen
+Verify the screen returns to normal after the flash
+Verify "今日の実施件数" still shows "0" because the signal button does not count as an entry
+Tap the "🎁 ポストを開く" button
+Verify a new tab opened on the X search results page
+Return to the Gift Post Pacer tab without tapping anything on X
+Verify "今日の実施件数" shows "1"
+Verify "直近1時間の件数" shows "1"

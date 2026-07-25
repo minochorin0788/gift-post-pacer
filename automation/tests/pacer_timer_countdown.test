@@ -1,0 +1,15 @@
+Open URL $PACER_URL?interval=30
+Verify the header shows "Gift Post Pacer"
+Verify the timer state label shows "停止中"
+Verify the timer display shows "00:30"
+Tap the "開始" button
+Verify the timer state label shows "カウント中"
+Verify the button now shows "一時停止"
+Wait 5 seconds
+Verify the timer display is less than "00:30"
+Tap the "一時停止" button
+Verify the timer state label shows "一時停止中"
+Verify the button now shows "再開"
+Tap the "リセット" button
+Verify the timer state label shows "停止中"
+Verify the timer display shows "00:30"
